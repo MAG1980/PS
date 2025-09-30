@@ -1,8 +1,12 @@
 import './../global.css'
 // App.js
 import {View, Text, TouchableOpacity, FlatList} from 'react-native';
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import {StatusBar} from 'expo-status-bar';
+import {psList} from "@/data/psList"
+import {PsList} from "@/data/types/psList";
+import {resList} from "@/data/resList"
+import {Ps} from "@/data/types/ps";
 
 export default function App() {
     const quizData = [
@@ -32,15 +36,29 @@ export default function App() {
         }
     ];
 
+    const [currentPS, setCurrentPS] = useState<Ps|null>(null)
     const [currentIndex, setCurrentIndex] = useState(0);
     const [score, setScore] = useState(0);
-    const [selectedAnswer, setSelectedAnswer] = useState<string|null>(null);
+    const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
     const [showResults, setShowResults] = useState(false);
     const [answered, setAnswered] = useState(false);
 
     const currentQuestion = quizData[currentIndex];
 
-    const handleAnswerSelect = (answer:string) => {
+    const getRandom = (psList: PsList) => {
+        if (!Array.isArray(psList) || psList.length === 0) {
+            throw new Error("Массив должен быть непустым");
+        }
+        const randomIndex = Math.floor(Math.random() * psList.length);
+        return psList[randomIndex];
+    }
+
+    useEffect(() => {
+        setCurrentPS(getRandom(psList))
+    }, []);
+
+    const handleAnswerSelect = (answer: string) => {
+        console.log({answer})
         if (answered) return;
 
         setSelectedAnswer(answer);
@@ -86,7 +104,7 @@ export default function App() {
         return "bg-white border-gray-300 opacity-60";
     };
 
-    const getOptionTextStyles = (option:string) => {
+    const getOptionTextStyles = (option: string) => {
         if (selectedAnswer && (option === currentQuestion.correct || option === selectedAnswer)) {
             return "text-white font-semibold";
         }
@@ -159,27 +177,27 @@ export default function App() {
                 {/* Вопрос */}
                 <View className="bg-white rounded-3xl p-6 shadow-xl shadow-black/10 mb-6 border border-white/50">
                     <Text className="text-2xl font-bold text-gray-900 text-center leading-8">
-                        {currentQuestion.question}
+                        {currentPS?.name}
                     </Text>
                 </View>
 
                 {/* Варианты ответов */}
                 <FlatList
-                    data={currentQuestion.options}
-                    keyExtractor={(item, index) => index.toString()}
+                    data={resList}
+                    keyExtractor={(res, index) => index.toString()}
                     renderItem={({item}) => (
                         <TouchableOpacity
-                            onPress={() => handleAnswerSelect(item)}
+                            onPress={() => handleAnswerSelect(item.name)}
                             disabled={answered}
                             className={`
                 border-2 rounded-2xl p-4 mb-3 shadow-sm
                 transition-all duration-200
-                ${getOptionStyles(item)}
+                ${getOptionStyles(item.name)}
                 ${!answered ? 'active:scale-95 active:shadow-none' : ''}
               `}
                         >
-                            <Text className={`text-lg text-center ${getOptionTextStyles(item)}`}>
-                                {item}
+                            <Text className={`text-lg text-center ${getOptionTextStyles(item.name)}`}>
+                                {item.name}
                             </Text>
                         </TouchableOpacity>
                     )}
@@ -191,12 +209,12 @@ export default function App() {
                 {selectedAnswer && (
                     <View className="bg-white rounded-2xl p-4 mt-4 shadow-lg border border-gray-100">
                         <Text className="text-center text-lg font-semibold mb-1">
-                            {selectedAnswer === currentQuestion.correct ? '✅ Правильно!' : '❌ Неправильно!'}
+                            {selectedAnswer === currentPS?.resName ? '✅ Правильно!' : '❌ Неправильно!'}
                         </Text>
                         <Text className="text-center text-gray-600">
-                            {selectedAnswer === currentQuestion.correct
+                            {selectedAnswer === currentPS?.resName
                                 ? 'Отличный ответ!'
-                                : `Правильный ответ: ${currentQuestion.correct}`
+                                : `Правильный ответ: ${currentPS?.resName}`
                             }
                         </Text>
                     </View>
