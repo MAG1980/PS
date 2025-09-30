@@ -9,41 +9,13 @@ import {resList} from "@/data/resList"
 import {Ps} from "@/data/types/ps";
 
 export default function App() {
-    const quizData = [
-        {
-            id: 1,
-            question: "Столица Франции",
-            options: ["Лондон", "Берлин", "Париж", "Мадрид"],
-            correct: "Париж"
-        },
-        {
-            id: 2,
-            question: "Самая высокая гора в мире",
-            options: ["Килиманджаро", "Эверест", "Монблан", "Мак-Кинли"],
-            correct: "Эверест"
-        },
-        {
-            id: 3,
-            question: "Сколько планет в Солнечной системе?",
-            options: ["7", "8", "9", "10"],
-            correct: "8"
-        },
-        {
-            id: 4,
-            question: "Самый большой океан на Земле",
-            options: ["Атлантический", "Индийский", "Северный Ледовитый", "Тихий"],
-            correct: "Тихий"
-        }
-    ];
-
-    const [currentPS, setCurrentPS] = useState<Ps|null>(null)
+    const [currentPS, setCurrentPS] = useState<Ps | null>(null)
     const [currentIndex, setCurrentIndex] = useState(0);
     const [score, setScore] = useState(0);
+    const [mistake, setMistake] = useState(0)
     const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
     const [showResults, setShowResults] = useState(false);
     const [answered, setAnswered] = useState(false);
-
-    const currentQuestion = quizData[currentIndex];
 
     const getRandom = (psList: PsList) => {
         if (!Array.isArray(psList) || psList.length === 0) {
@@ -55,22 +27,23 @@ export default function App() {
 
     useEffect(() => {
         setCurrentPS(getRandom(psList))
-    }, []);
+    }, [currentIndex]);
 
-    const handleAnswerSelect = (answer: string) => {
-        console.log({answer})
-        if (answered) return;
+    const handleAnswerSelect = (answer: string, ps: Ps | null) => {
+        if (answered || !ps) return;
 
         setSelectedAnswer(answer);
         setAnswered(true);
 
-        if (answer === currentQuestion.correct) {
-            setScore(score + 1);
+        if (answer === ps.resName) {
+            setScore(score => score + 1);
+        } else {
+            setMistake(mistake => mistake + 1)
         }
 
         // Автопереход к следующему вопросу через 1.5 секунды
         setTimeout(() => {
-            if (currentIndex < quizData.length - 1) {
+            if (currentIndex < psList.length - 1) {
                 setCurrentIndex(currentIndex + 1);
                 setSelectedAnswer(null);
                 setAnswered(false);
@@ -88,24 +61,24 @@ export default function App() {
         setAnswered(false);
     };
 
-    const getOptionStyles = (option: string) => {
+    const getOptionStyles = (option: string, ps: Ps | null) => {
         if (!selectedAnswer) {
             return "bg-white border-gray-300 active:scale-95";
         }
 
-        if (option === currentQuestion.correct) {
+        if (option === ps?.resName) {
             return "bg-green-500 border-green-600";
         }
 
-        if (option === selectedAnswer && option !== currentQuestion.correct) {
+        if (option === selectedAnswer && option !== ps?.resName) {
             return "bg-red-500 border-red-600";
         }
 
         return "bg-white border-gray-300 opacity-60";
     };
 
-    const getOptionTextStyles = (option: string) => {
-        if (selectedAnswer && (option === currentQuestion.correct || option === selectedAnswer)) {
+    const getOptionTextStyles = (option: string, ps: Ps | null) => {
+        if (selectedAnswer && (option === ps?.resName || option === selectedAnswer)) {
             return "text-white font-semibold";
         }
         return "text-gray-800";
@@ -123,12 +96,12 @@ export default function App() {
 
                     <View className="items-center mb-6">
                         <Text className="text-6xl font-black text-primary-600 mb-2">
-                            {score}/{quizData.length}
+                            {score}/{psList.length}
                         </Text>
                         <Text className="text-lg text-gray-600 text-center">
-                            {score === quizData.length ? 'Идеальный результат! 🏆' :
-                                score >= quizData.length * 0.7 ? 'Отличная работа! 👍' :
-                                    score >= quizData.length * 0.5 ? 'Хороший результат! 💪' :
+                            {score === psList.length ? 'Идеальный результат! 🏆' :
+                                score >= psList.length * 0.7 ? 'Отличная работа! 👍' :
+                                    score >= psList.length * 0.5 ? 'Хороший результат! 💪' :
                                         'Продолжайте учиться! 📚'}
                         </Text>
                     </View>
@@ -137,7 +110,7 @@ export default function App() {
                         onPress={restartQuiz}
                         className="bg-primary-600 py-4 rounded-2xl shadow-lg shadow-primary-600/25 active:shadow-none active:scale-95 transition-all"
                     >
-                        <Text className="text-white text-xl font-semibold text-center">
+                        <Text className="text-xl font-semibold text-center">
                             Пройти еще раз
                         </Text>
                     </TouchableOpacity>
@@ -146,7 +119,7 @@ export default function App() {
         );
     }
 
-    const progress = ((currentIndex + 1) / quizData.length) * 100;
+    const progress = ((currentIndex + 1) / psList.length) * 100;
 
     return (
         <View className="flex-1 bg-gradient-to-b from-primary-50 to-blue-100">
@@ -156,11 +129,16 @@ export default function App() {
             <View className="pt-16 px-6 pb-4 bg-white/80 backdrop-blur-sm">
                 <View className="flex-row justify-between items-center mb-3">
                     <Text className="text-lg font-semibold text-gray-700">
-                        Вопрос {currentIndex + 1} из {quizData.length}
+                        Вопрос {currentIndex + 1} из {psList.length}
                     </Text>
-                    <Text className="text-lg font-bold text-primary-600">
-                        Счет: {score}
-                    </Text>
+                    <View className="flex-row">
+                        <Text className="mr-2.5 text-lg font-bold text-primary-600">
+                            Счет: {score}
+                        </Text>
+                        <Text className="text-lg font-bold text-primary-600">
+                            Ошибки: {mistake}
+                        </Text>
+                    </View>
                 </View>
 
                 {/* Прогресс-бар */}
@@ -187,16 +165,16 @@ export default function App() {
                     keyExtractor={(res, index) => index.toString()}
                     renderItem={({item}) => (
                         <TouchableOpacity
-                            onPress={() => handleAnswerSelect(item.name)}
+                            onPress={() => handleAnswerSelect(item.name, currentPS)}
                             disabled={answered}
                             className={`
                 border-2 rounded-2xl p-4 mb-3 shadow-sm
                 transition-all duration-200
-                ${getOptionStyles(item.name)}
+                ${getOptionStyles(item.name, currentPS)}
                 ${!answered ? 'active:scale-95 active:shadow-none' : ''}
               `}
                         >
-                            <Text className={`text-lg text-center ${getOptionTextStyles(item.name)}`}>
+                            <Text className={`text-lg text-center ${getOptionTextStyles(item.name, currentPS)}`}>
                                 {item.name}
                             </Text>
                         </TouchableOpacity>
