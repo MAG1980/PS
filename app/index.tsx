@@ -3,13 +3,14 @@ import './../global.css'
 import {View, Text, TouchableOpacity, FlatList} from 'react-native';
 import {useEffect, useState} from 'react';
 import {StatusBar} from 'expo-status-bar';
-import {psList} from "@/data/psList"
+import {psList as PSList} from "@/data/psList"
 import {PsList} from "@/data/types/psList";
 import {resList} from "@/data/resList"
 import {Ps} from "@/data/types/ps";
 
 export default function App() {
     const [currentPS, setCurrentPS] = useState<Ps | null>(null)
+    const [psList, setPsList] = useState<PsList>(PSList)
     const [currentIndex, setCurrentIndex] = useState(0);
     const [score, setScore] = useState(0);
     const [mistake, setMistake] = useState(0)
@@ -19,6 +20,7 @@ export default function App() {
 
     const getRandom = (psList: PsList) => {
         if (!Array.isArray(psList) || psList.length === 0) {
+            console.log({psList})
             throw new Error("Массив должен быть непустым");
         }
         const randomIndex = Math.floor(Math.random() * psList.length);
@@ -28,6 +30,19 @@ export default function App() {
     useEffect(() => {
         setCurrentPS(getRandom(psList))
     }, [currentIndex]);
+
+    useEffect(() => {
+        if (currentPS) {
+            setPsList(prev => [...prev, currentPS]
+            )
+        }
+    }, [mistake]);
+
+    useEffect(() => {
+        if (currentPS) {
+            setPsList(prev => prev.filter(ps => ps.id !== currentPS.id))
+        }
+    }, [score]);
 
     const handleAnswerSelect = (answer: string, ps: Ps | null) => {
         if (answered || !ps) return;
@@ -99,8 +114,8 @@ export default function App() {
                             {score}/{psList.length}
                         </Text>
                         <Text className="text-lg text-gray-600 text-center">
-                            {score === psList.length ? 'Идеальный результат! 🏆' :
-                                score >= psList.length * 0.7 ? 'Отличная работа! 👍' :
+                            {mistake === 0 ? 'Идеальный результат! 🏆' :
+                                score >= psList.length * 0.7 && mistake < 5 ? 'Отличная работа! 👍' :
                                     score >= psList.length * 0.5 ? 'Хороший результат! 💪' :
                                         'Продолжайте учиться! 📚'}
                         </Text>
@@ -129,7 +144,7 @@ export default function App() {
             <View className="pt-16 px-6 pb-4 bg-white/80 backdrop-blur-sm">
                 <View className="flex-row justify-between items-center mb-3">
                     <Text className="text-lg font-semibold text-gray-700">
-                        Вопрос {currentIndex + 1} из {psList.length}
+                        Вопрос {currentIndex + 1} Осталось {psList.length}
                     </Text>
                     <View className="flex-row">
                         <Text className="mr-2.5 text-lg font-bold text-primary-600">
@@ -153,8 +168,8 @@ export default function App() {
             {/* Основной контент */}
             <View className="flex-1 p-6">
                 {/* Вопрос */}
-                <View className="bg-white rounded-3xl p-6 shadow-xl shadow-black/10 mb-6 border border-white/50">
-                    <Text className="text-2xl font-bold text-gray-900 text-center leading-8">
+                <View className="bg-blue-500 rounded-3xl p-6 shadow-xl shadow-black/10 mb-6 border border-white/50">
+                    <Text className="text-2xl font-bold text-white text-center leading-8">
                         {currentPS?.name}
                     </Text>
                 </View>
